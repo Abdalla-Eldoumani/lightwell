@@ -51,7 +51,7 @@ class LightwellDelegate extends WatchUi.BehaviorDelegate {
     }
 
     // START opens the focused button on the settings page and the log on the drinks page,
-    // and steps the demo light level elsewhere. Hold UP opens the settings from any page.
+    // and in a demo it steps the fake light level elsewhere. Hold UP opens the settings from any page.
     function onSelect() as Boolean {
         if (_view.page == _view.SETTINGS_PAGE) {
             if (_view.focus == 0) {
@@ -71,8 +71,10 @@ class LightwellDelegate extends WatchUi.BehaviorDelegate {
             WatchUi.pushView(log, new SettingsDelegate(_model, null), WatchUi.SLIDE_LEFT);
             return true;
         }
-        _model.cycleDemo();
-        WatchUi.requestUpdate();
+        if (_model.DEMO) {
+            _model.cycleDemo();
+            WatchUi.requestUpdate();
+        }
         return true;
     }
 
