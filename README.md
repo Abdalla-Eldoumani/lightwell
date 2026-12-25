@@ -2,7 +2,11 @@
 
 A Garmin Connect IQ watch app for people who work at a desk. It counts the daylight you get with the watch's solar charging sensor, nudges you outside while the sun is still up, and keeps a small log of coffee, water and tense spells.
 
+On the day we built this, the sun in Calgary came up around 8:50 and set before 6, and you can spend all of that at a desk. The fenix 7 Pro already measures sunlight so it can charge itself. Lightwell reads the same sensor and counts the minutes toward a daily goal.
+
 Built for the fenix 7 Pro at the Tech Thursday x Garmin Hackathon in Calgary on November 14, 2026. It has run in the simulator only.
+
+David Nascimento, Yaseen Azzam and I built it in a day. I wrote the light, sun and streak logic, the background service and the pages. David did the settings menus and the wheelchair wording.
 
 ## Quick start
 
@@ -28,7 +32,15 @@ SDK="/path/to/connectiq-sdk-win-9.3.0"
 java -jar "$SDK/bin/monkeybrains.jar" -o bin/Lightwell.prg -f monkey.jungle -y /path/to/developer_key -d fenix7pro_sim -w
 ```
 
-Use `-d fenix7pro_sim` for the simulator and `-d fenix7pro` for a watch. `bin/` is build output and is not committed.
+Use `-d fenix7pro_sim` for the simulator and `-d fenix7pro` for a watch. For a watch, set `DEMO` to `false` in `source/LightwellModel.mc` first. `bin/` is build output and is not committed.
+
+You can check the rules about time without the SDK. This runs the app's own files in Node against a made-up clock:
+
+```bash
+node tests/run.mjs
+```
+
+It prints a line for each one, like `ok   open app, sitting before 7: no card, no buzz`.
 
 ## Controls
 
@@ -36,7 +48,7 @@ Use `-d fenix7pro_sim` for the simulator and `-d fenix7pro` for a watch. `bin/` 
 |---|---|
 | UP / DOWN | Previous / next page |
 | Hold UP | Settings |
-| START | Steps the demo light level. On the drinks page it opens the drink log, and on the settings page it opens the focused button. |
+| START | Opens the drink log on the drinks page and the focused button on the settings page. Anywhere else it steps the demo light level, if `DEMO` is on. |
 | BACK | Session menu: keep going, reset today, or end the session |
 | Tap | On the drinks page, left adds a coffee and right adds a water |
 
@@ -84,7 +96,7 @@ Nothing buzzes or pops up by itself between 10 PM and 7 AM. While the app is clo
 
 ## Demo helpers
 
-These exist so the app can be shown in the simulator in a few minutes.
+These exist so the app can be shown in the simulator in a few minutes. All of them but the preview go away when `DEMO` in `source/LightwellModel.mc` is `false`.
 
 - **START** cycles a forced light level: sensor, 0, 15, 60, 100. Forced levels run 60 times faster and the screen says DEMO. Level 0 stands for an hour at a desk and fires the sit nudge.
 - **Settings > Preview nudge** fires the sit nudge.
@@ -92,7 +104,7 @@ These exist so the app can be shown in the simulator in a few minutes.
 - **Settings > Demo: month later** loads a month of sample history. The week page is then labelled as demo data.
 - **Settings > Demo: tense spell** adds 20 tense minutes and fires that card.
 - **Settings > Demo: midday check** fires the midday card.
-- **Location** is pinned to the University of Calgary (51.0775, -114.1331), because the simulator has no sky to fix on. Set `PINNED` to `false` in `source/LightwellModel.mc` to use the GPS fix.
+- **Location** is pinned to the University of Calgary (51.0775, -114.1331), because the simulator has no sky to fix on. With `DEMO` off it comes from the GPS.
 
 ## Sensors
 
@@ -123,7 +135,7 @@ These exist so the app can be shown in the simulator in a few minutes.
 | `source/DemoData.mc` | The sample month |
 | `source/Palette.mc` | Colours taken from the logo |
 | `resources/` | Strings, launcher icon and logo |
-| `docs/` | Hackathon planning notes; parts are out of date |
+| `tests/run.mjs` | The time rules, checked in Node |
 
 ## Limits
 
