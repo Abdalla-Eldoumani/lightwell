@@ -78,9 +78,10 @@ class LightwellModel {
     private var _lastSleeve as Number = -600;
     private var _day as Number = 0;
 
-    // The demo is pinned to the University of Calgary, because the simulator has no sky to fix on.
-    // Set this to false and the GPS fix is used instead.
-    private const PINNED = true;
+    // For showing the app in the simulator, which has no light and no sky: START steps a fake light
+    // level, the settings menu gets its Demo rows, and the place is the University of Calgary.
+    // Set it to false before it goes on a wrist.
+    const DEMO = true;
 
     function initialize() {
     }
@@ -88,7 +89,7 @@ class LightwellModel {
     function start() as Void {
         load();
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE] as Array<Sensor.SensorType>);
-        if (PINNED) {
+        if (DEMO) {
             lat = 51.0775;
             lon = -114.1331;
             hasFix = true;
@@ -136,7 +137,9 @@ class LightwellModel {
             }
             if (before < goalSecs && lightSecs >= goalSecs) {
                 setNote("Goal reached");
-                card = 2;
+                if (!Day.quiet()) {
+                    card = 2;
+                }
                 alert(Attention.TONE_SUCCESS);
                 save();
             }
@@ -209,7 +212,7 @@ class LightwellModel {
             gpsQuality = q as Number;
         }
         var loc = info.position;
-        if (loc != null && !PINNED) {
+        if (loc != null && !DEMO) {
             var d = loc.toDegrees();
             lat = d[0].toFloat();
             lon = d[1].toFloat();
@@ -300,7 +303,7 @@ class LightwellModel {
         if (demo == 0) {
             sat = 60;
         }
-        if (sat > 0 && sunUp() && !inLight && lightSecs < goalSecs && _ticks - _lastNudge > 1800) {
+        if (sat > 0 && sunUp() && !Day.quiet() && !inLight && lightSecs < goalSecs && _ticks - _lastNudge > 1800) {
             nudge(sat);
         }
     }
@@ -308,7 +311,7 @@ class LightwellModel {
     // Once a day: past the middle of the daylight with the well under half full.
     private function checkMidday() as Void {
         if (Day.num("mid") != _day && sunUp() && nowMin() >= (riseMin + setMin) / 2
-                && !inLight && lightSecs < goalSecs / 2 && !quiet()) {
+                && !inLight && lightSecs < goalSecs / 2 && !Day.quiet()) {
             midday();
         }
     }
@@ -342,7 +345,7 @@ class LightwellModel {
             stretch = 0;
         }
         var after = Day.opt("calm", 15);
-        if (after > 0 && stretch == after * 60 && !quiet()) {
+        if (after > 0 && stretch == after * 60 && !Day.quiet()) {
             spell = after;
             card = 3;
             alert(Attention.TONE_ALERT_LO);
@@ -355,12 +358,6 @@ class LightwellModel {
         spell = 20;
         card = 3;
         alert(Attention.TONE_ALERT_LO);
-    }
-
-    // 10 PM to 7 AM is always silent.
-    private function quiet() as Boolean {
-        var h = System.getClockTime().hour;
-        return h >= 22 || h < 7;
     }
 
     // True once today's cups reach the limit; never for someone who doesn't drink coffee (-1).
@@ -414,7 +411,7 @@ class LightwellModel {
         }
     }
 
-    // NOAA's short solar position formulas. Checked against Calgary: Nov 14 gives 8:50 and 17:51.
+    // NOAA's short solar position formulas. Sunrise and sunset come out within 3 minutes.
     private function updateSun() as Void {
         if (!hasFix) {
             return;
@@ -485,7 +482,7 @@ class LightwellModel {
 
     // Nudge setting: 0 buzz and tone, 1 soft buzz, 2 screen only.
     function alert(tone as Attention.Tone) as Void {
-        if (quiet()) {
+        if (Day.quiet()) {
             return;
         }
         var level = Day.num("buzz");
