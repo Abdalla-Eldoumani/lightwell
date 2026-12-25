@@ -27,10 +27,12 @@ class SettingsDelegate extends WatchUi.Menu2InputDelegate {
         menu.addItem(new StyledItem("Preview nudge", null, :preview));
         menu.addItem(new StyledItem("Run setup again", "Go through the wizard", :setup));
         menu.addItem(new StyledItem("Clear today", "Resets today's light", :clear));
-        menu.addItem(new StyledItem("Demo: new user", "Wipes everything", :fresh));
-        menu.addItem(new StyledItem("Demo: month later", "Loads sample data", :month));
-        menu.addItem(new StyledItem("Demo: tense spell", "20 min at a desk", :tense));
-        menu.addItem(new StyledItem("Demo: midday check", "The gentle reminder", :midday));
+        if (model.DEMO) {
+            menu.addItem(new StyledItem("Demo: new user", "Wipes everything", :fresh));
+            menu.addItem(new StyledItem("Demo: month later", "Loads sample data", :month));
+            menu.addItem(new StyledItem("Demo: tense spell", "20 min at a desk", :tense));
+            menu.addItem(new StyledItem("Demo: midday check", "The gentle reminder", :midday));
+        }
         WatchUi.pushView(menu, new SettingsDelegate(model, menu), WatchUi.SLIDE_LEFT);
     }
 
