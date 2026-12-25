@@ -46,6 +46,12 @@ module Day {
         return (Time.now().value() + offsetMin() * 60) / 86400;
     }
 
+    // 10 PM to 7 AM is always silent.
+    function quiet() as Boolean {
+        var h = System.getClockTime().hour;
+        return h >= 22 || h < 7;
+    }
+
     // A setting, or its default until the user picks one.
     function opt(key as String, dflt as Number) as Number {
         var v = num(key);
@@ -79,7 +85,12 @@ module Day {
         var stored = Application.Storage.getValue("day");
         if (stored instanceof Number) {
             var gap = now - stored;
-            if (gap == 0) {
+            if (gap <= 0) {
+                // A flight west can put the date back a day or two, and it's still the same day of
+                // light. Any further back and the clock was wrong before.
+                if (gap < -2) {
+                    Application.Storage.setValue("day", now);
+                }
                 return;
             }
             var light = num("light");
