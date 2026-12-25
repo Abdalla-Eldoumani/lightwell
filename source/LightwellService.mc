@@ -26,7 +26,7 @@ class LightwellService extends System.ServiceDelegate {
         var s = (stats has :solarIntensity) ? stats.solarIntensity : null;
         if (s != null && s >= Day.LIGHT_MIN) {
             Application.Storage.setValue("light", light + 300);
-            if (light < goal && light + 300 >= goal) {
+            if (light < goal && light + 300 >= goal && !Day.quiet()) {
                 Background.requestApplicationWake("Lightwell goal reached");
             }
         } else if (light < goal) {
@@ -37,6 +37,9 @@ class LightwellService extends System.ServiceDelegate {
 
     // Sitting, sun up, ring not full: ask, at most once an hour.
     private function nudge() as Void {
+        if (Day.quiet()) {
+            return;
+        }
         var c = System.getClockTime();
         var nowMin = c.hour * 60 + c.min;
         var now = Time.now().value();
