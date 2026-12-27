@@ -55,7 +55,7 @@ class LightwellView extends WatchUi.View {
                 lines = ["Tense and still", "for " + m.spell.format("%d") + " min"];
             } else if (kind == 5) {
                 title = "Midday check-in";
-                lines = ["The day is half over", "and your well is low.",
+                lines = ["Half the day is gone", "and your well is low.",
                     ((Day.num("wheel") == 1)
                         ? ["A while in the sun?", "A while in the sun?", "A while by a window?",
                            "A while in the sun?", "Open the blinds?"]
