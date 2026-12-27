@@ -54,6 +54,8 @@ class LightwellModel {
     // 1 sit nudge, 2 goal reached, 3 tense spell, 4 coffee over the daily limit, 5 midday check:
     // the view shows it full screen
     var card as Number = 0;
+    // Set by the view while a menu or a card is on top: no nudges then, but the day goes on.
+    var covered as Boolean = false;
 
     // Logged by hand
     var cups as Number = 0;
@@ -78,8 +80,8 @@ class LightwellModel {
     private var _lastSleeve as Number = -600;
     private var _day as Number = 0;
 
-    // For showing the app in the simulator, which has no light and no sky: START steps a fake light
-    // level, the settings menu gets its Demo rows, and the place is the University of Calgary.
+    // For showing the app in the simulator, which has one fixed light level and no sky: START steps a
+    // fake level, the settings menu gets its Demo rows, and the place is the University of Calgary.
     // Set it to false before it goes on a wrist.
     const DEMO = true;
 
@@ -88,6 +90,7 @@ class LightwellModel {
 
     function start() as Void {
         load();
+        save();   // so the background service knows from the first second that the app is open
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE] as Array<Sensor.SensorType>);
         if (DEMO) {
             lat = 51.0775;
@@ -129,7 +132,7 @@ class LightwellModel {
             hrBefore = hr;
         }
         if (inLight) {
-            var step = (demo >= 0) ? 60 : 1;
+            var step = (demo >= 0 && !covered) ? 60 : 1;
             var before = lightSecs;
             lightSecs += step;
             if (moving) {
@@ -145,12 +148,14 @@ class LightwellModel {
             }
         }
 
-        checkSleeve();
-        if (_ticks % 10 == 0 || demo == 0) {
-            checkNudge();
-        }
-        if (_ticks % 10 == 5) {
-            checkMidday();
+        if (!covered) {
+            checkSleeve();
+            if (_ticks % 10 == 0 || demo == 0) {
+                checkNudge();
+            }
+            if (_ticks % 10 == 5) {
+                checkMidday();
+            }
         }
         if (_noteTicks > 0) {
             _noteTicks -= 1;
@@ -345,7 +350,7 @@ class LightwellModel {
             stretch = 0;
         }
         var after = Day.opt("calm", 15);
-        if (after > 0 && stretch == after * 60 && !Day.quiet()) {
+        if (after > 0 && stretch == after * 60 && !covered && !Day.quiet()) {
             spell = after;
             card = 3;
             alert(Attention.TONE_ALERT_LO);
