@@ -21,23 +21,26 @@ class LightwellView extends WatchUi.View {
         _model = model;
     }
 
+    // The timer keeps running under a menu or a card: light still counts there, and midnight still comes.
     function onShow() as Void {
-        var t = new Timer.Timer();
-        t.start(method(:tick), 1000, true);
-        _timer = t;
+        _model.covered = false;
+        if (_timer == null) {
+            var t = new Timer.Timer();
+            t.start(method(:tick), 1000, true);
+            _timer = t;
+        }
     }
 
     function onHide() as Void {
-        var t = _timer;
-        if (t != null) {
-            t.stop();
-        }
-        _timer = null;
+        _model.covered = true;
     }
 
     function tick() as Void {
         var m = _model;
         m.tick();
+        if (m.covered) {
+            return;
+        }
         if (m.card != 0) {
             var kind = m.card;
             m.card = 0;
@@ -54,10 +57,10 @@ class LightwellView extends WatchUi.View {
                 title = "Midday check-in";
                 lines = ["The day is half over", "and your well is low.",
                     ((Day.num("wheel") == 1)
-                        ? ["A while in the sun?", "A while in the sun?", "A while by the window?",
-                           "A while in the sun?", "Open the blinds a while?"]
-                        : ["A short stroll outside?", "A short stroll outside?", "A while by the window?",
-                           "A step outside the door?", "Open the blinds a while?"])[Day.num("words") % 5]];
+                        ? ["A while in the sun?", "A while in the sun?", "A while by a window?",
+                           "A while in the sun?", "Open the blinds?"]
+                        : ["A short stroll outside?", "A short stroll outside?", "A while by a window?",
+                           "A step outside?", "Open the blinds?"])[Day.num("words") % 5]];
             } else if (kind == 4) {
                 title = "Coffee limit";
                 lines = [m.cups.format("%d") + " cups today", "Water instead?"];
@@ -391,7 +394,7 @@ class LightwellView extends WatchUi.View {
         text(dc, cx - 56, 122, Graphics.FONT_NUMBER_HOT, m.cups.format("%d"));
         dc.setColor(late ? Graphics.COLOR_RED : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         text(dc, cx - 56, 164, Graphics.FONT_XTINY,
-            (Day.cupLimit() < 0) ? "no coffee" : (late ? "over " : "under ") + Day.cupLimit().format("%d"));
+            (Day.cupLimit() < 0) ? "no coffee" : (late ? "limit " : "under ") + Day.cupLimit().format("%d"));
     }
 
     // Minutes spent tense while sitting still today, and the spell running now.
@@ -462,11 +465,14 @@ class LightwellView extends WatchUi.View {
         dc.drawText(cx + 8, y, font, value, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
+    // The dots follow the edge, or the round screen cuts the first and the last in half.
     private function drawDots(dc as Dc) as Void {
-        var cy = dc.getHeight() / 2;
+        var c = dc.getWidth() / 2;
         for (var i = 0; i < PAGES; i++) {
+            var dy = i * 12 - (PAGES - 1) * 6;
+            var x = c - Math.sqrt((c - 7) * (c - 7) - dy * dy).toNumber();
             dc.setColor((i == page) ? Graphics.COLOR_WHITE : Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(7, cy - (PAGES - 1) * 6 + i * 12, 3);
+            dc.fillCircle(x, c + dy, 3);
         }
     }
 
