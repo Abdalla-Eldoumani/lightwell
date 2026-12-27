@@ -4,6 +4,8 @@ A Garmin Connect IQ watch app for people who work at a desk. It counts the dayli
 
 On the day we built this, the sun in Calgary came up around 8:50 and set before 6, and you can spend all of that at a desk. The fenix 7 Pro already measures sunlight so it can charge itself. Lightwell reads the same sensor and counts the minutes toward a daily goal.
 
+![Four pages in Garmin's simulator with the demo numbers in them: the light so far, where the sun is, coffee and water, and the last seven days](docs/pages.png)
+
 Built for the fenix 7 Pro at the Tech Thursday x Garmin Hackathon in Calgary on November 14, 2026. It has run in the simulator only.
 
 David Nascimento, Yaseen Azzam and I built it in a day. I wrote the light, sun and streak logic, the background service and the pages. David did the settings menus and the wheelchair wording.
