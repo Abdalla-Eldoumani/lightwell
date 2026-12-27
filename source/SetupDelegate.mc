@@ -39,10 +39,19 @@ class SetupDelegate extends WatchUi.BehaviorDelegate {
         } else if (_view.asking()) {
             return true;   // a tap outside the answers picks nothing
         }
-        return onSelect();
+        return next();
     }
 
+    // A tap comes here before onTap. Saying no passes a tap on to onTap and START on to onKey.
     function onSelect() as Boolean {
+        return false;
+    }
+
+    function onKey(keyEvent as WatchUi.KeyEvent) as Boolean {
+        return keyEvent.getKey() == WatchUi.KEY_ENTER && next();
+    }
+
+    private function next() as Boolean {
         var step = _view.step;
         if (_view.asking()) {
             Application.Storage.setValue(_view.KEYS[step - 1], _view.VALUES[step - 1][_view.sel]);
