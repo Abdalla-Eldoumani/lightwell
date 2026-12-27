@@ -26,7 +26,7 @@ class SettingsDelegate extends WatchUi.Menu2InputDelegate {
         menu.addItem(new StyledItem("Accessibility", wheelLabel(), :access));
         menu.addItem(new StyledItem("Preview nudge", null, :preview));
         menu.addItem(new StyledItem("Run setup again", "Go through the wizard", :setup));
-        menu.addItem(new StyledItem("Clear today", "Resets today's light", :clear));
+        menu.addItem(new StyledItem("Clear today", "Light, drinks and stress", :clear));
         if (model.DEMO) {
             menu.addItem(new StyledItem("Demo: new user", "Wipes everything", :fresh));
             menu.addItem(new StyledItem("Demo: month later", "Loads sample data", :month));
