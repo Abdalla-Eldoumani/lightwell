@@ -15,7 +15,8 @@ class LightwellService extends System.ServiceDelegate {
     // Runs every 5 minutes while the app is closed. One reading stands for the whole gap.
     function onTemporalEvent() as Void {
         // The open app counts every second and saves once a minute; counting here too would double it.
-        if (Time.now().value() - Day.num("seen") < 120) {
+        // A save from the future is no sign of that: the clock was ahead and has been put right.
+        if ((Time.now().value() - Day.num("seen")).abs() < 120) {
             Background.exit(null);
             return;
         }
@@ -45,7 +46,7 @@ class LightwellService extends System.ServiceDelegate {
         var now = Time.now().value();
         var mb = ActivityMonitor.getInfo().moveBarLevel;
         if (mb != null && mb >= 1 && nowMin > Day.num("rise") && nowMin < Day.num("set")
-                && now - Day.num("nudge") > 3600) {
+                && (now - Day.num("nudge")).abs() > 3600) {
             Application.Storage.setValue("nudge", now);
             Background.requestApplicationWake("Sun is up. " + Day.action() + "?");
         }
