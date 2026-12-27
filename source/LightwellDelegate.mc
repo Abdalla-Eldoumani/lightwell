@@ -91,7 +91,7 @@ class LightwellDelegate extends WatchUi.BehaviorDelegate {
     function onBack() as Boolean {
         var menu = new StyledMenu("Session");
         menu.addItem(new StyledItem("Keep going", null, :keep));
-        menu.addItem(new StyledItem("Reset today", "Empties the well", :clear));
+        menu.addItem(new StyledItem("Reset today", "Light, drinks and stress", :clear));
         menu.addItem(new StyledItem("End session", "Save and exit", :exit));
         WatchUi.pushView(menu, new SettingsDelegate(_model, null), WatchUi.SLIDE_LEFT);
         return true;
