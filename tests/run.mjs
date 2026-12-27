@@ -1,10 +1,10 @@
-// Runs the app's own day, model, service and button code against a made-up clock, so the rules about
-// time can be checked without a watch or Garmin's SDK. Needs Node: node tests/run.mjs
+// Runs the app's own day, model, service, page and button code against a made-up clock, so the rules
+// about time and taps can be checked without a watch or Garmin's SDK. Needs Node: node tests/run.mjs
 import { readFileSync } from "node:fs";
 
 const clock = { utc: 0, offset: 0 };                       // seconds, and minutes ahead of UTC
 const store = new Map();
-const watch = { light: 0, moveBar: 0, wakes: [], buzzes: 0 };
+const watch = { light: 0, moveBar: 0, wakes: [], buzzes: 0, everySecond: null };
 const local = () => new Date((clock.utc + clock.offset * 60) * 1000);
 
 // The parts of the watch those files call.
@@ -15,6 +15,7 @@ const Toybox = {
   System: {
     getClockTime: () => ({ hour: local().getUTCHours(), min: local().getUTCMinutes() }),
     getSystemStats: () => ({ solarIntensity: watch.light }),
+    getDeviceSettings: () => ({ screenWidth: 260 }),
   },
   ActivityMonitor: { getInfo: () => ({ moveBarLevel: watch.moveBar, steps: 0 }) },
   Background: { exit() {}, requestApplicationWake: (text) => watch.wakes.push(text) },
@@ -25,13 +26,18 @@ const Toybox = {
     toRadians: (d) => (d * Math.PI) / 180,
     toDegrees: (r) => (r * 180) / Math.PI,
   }),
-  WatchUi: { requestUpdate() {} },
+  Timer: { Timer: class { start(tick) { watch.everySecond = tick; } stop() { watch.everySecond = null; } } },
+  WatchUi: { requestUpdate() {}, pushView() {}, KEY_ENTER: 4 },
+  CardView: class {},
+  CardDelegate: class {},
+  View: { initialize() {} },
   ServiceDelegate: { initialize() {} },
   BehaviorDelegate: { initialize() {} },
 };
 Object.assign(Number.prototype, {
   toNumber() { return Math.trunc(this); },
   toFloat() { return Number(this); },
+  abs() { return Math.abs(this); },
   format() { return String(Math.trunc(this)); },
 });
 Array.prototype.size = function () { return this.length; };
@@ -41,7 +47,7 @@ Array.prototype.size = function () { return this.length; };
 function load(file, change = (text) => text) {
   let text = change(readFileSync(new URL(`../source/${file}.mc`, import.meta.url), "utf8"))
     .replace(/^import .*$|^ *\(:.*\)$/gm, "")
-    .replace(/ as [\w.]+(<[\w.<>, ]+>)?\??/g, "")
+    .replace(/ as [\w.]+(<[\w.<>, ]+>)?\??( or [\w.]+)*/g, "")
     .replace(/([\w.]+) has :(\w+)/g, '("$2" in $1)')
     .replace(/(\w+) instanceof Number/g, 'typeof $1 === "number"')
     .replace(/new \[(\w+)\]/g, "new Array($1)")
@@ -68,6 +74,7 @@ function load(file, change = (text) => text) {
 const Day = (Toybox.Day = load("Day")());
 const Model = load("LightwellModel");
 const Service = load("LightwellService");
+const View = load("LightwellView");
 const Delegate = load("LightwellDelegate");
 
 let failed = 0;
@@ -148,16 +155,54 @@ store.set("light", 1200);
 setClock("2026-06-22T12:00:00");
 Day.roll();
 check("a clock that was a year ahead doesn't stop the days", [Day.history()[0], store.get("light")], [20, 0]);
+store.set("seen", clock.utc + 365 * 86400);
+watch.light = 50;
+Service().onTemporalEvent();
+check("and doesn't stop the count while the app is closed", store.get("light"), 300);
 
-const press = (Phone, at) => {
-  const model = Phone();
-  Delegate({ page: at, SETTINGS_PAGE: 7, DRINKS_PAGE: 2 }, model).onSelect();
-  return model.demo;
-};
+// Ten minutes of light on the open page and ten under a menu that then stays up all night. The
+// background service keeps coming by, as it does on the watch.
+begin("2026-06-20T21:00:00");
+app = Model();
+app.start();
+let page = View(app);
+function pass(seconds, light) {
+  watch.light = light;
+  for (; seconds > 0; seconds--, clock.utc++) {
+    watch.everySecond?.();
+    if (clock.utc % 300 === 0) Service().onTemporalEvent();
+  }
+}
+page.onShow();
+pass(600, 50);
+page.onHide();
+pass(600, 50);
+pass(10 * 3600, 0);
+page.onShow();
+pass(60, 0);
+check("a menu left open over midnight: 20 minutes for yesterday, none for today", [Day.history().slice(0, 2), app.lightSecs, app.streak()], [[20, 0], 0, 1]);
+
+// The watch offers a tap or START to onSelect first, and to onTap or onKey only when that says no.
+const tap = (buttons, x, y) => buttons.onSelect() || buttons.onTap({ getCoordinates: () => [x, y] });
+const press = (buttons) => buttons.onSelect() || buttons.onKey({ getKey: () => 4 });
 begin("2026-06-21T12:00:00");
-check("START steps the fake light in a demo", press(Model, 0), 0);
+app = Model();
+page = View(app);
+page.page = page.DRINKS_PAGE;
+for (const x of [60, 200, 200]) tap(Delegate(page, app), x, 130);
+check("a tap on the left adds a coffee and on the right a water", [app.cups, app.glasses], [1, 2]);
+const setup = load("SetupView")();
+setup.step = 1;
+tap(load("SetupDelegate")(setup, app, true), 130, 154);
+check("a tap on the third setup answer saves the third one", [store.get("words"), setup.step], [3, 2]);
+
+const fakeLight = (phone) => {
+  press(Delegate(View(phone), phone));
+  return phone.demo;
+};
+check("START steps the fake light in a demo", fakeLight(Model()), 0);
 const Wrist = load("LightwellModel", (text) => text.replace("const DEMO = true;", "const DEMO = false;"));
-check("with DEMO off START leaves the light alone", press(Wrist, 0), -1);
+check("with DEMO off START leaves the light alone", fakeLight(Wrist()), -1);
 
 // Sunrise and sunset at the University of Calgary as PyEphem has them, in minutes after midnight.
 const almanac = { "2026-06-21": [322, 1315], "2026-11-14": [532, 1070], "2026-12-21": [578, 1052] };
