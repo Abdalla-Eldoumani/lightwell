@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const clock = { utc: 0, offset: 0 };                       // seconds, and minutes ahead of UTC
 const store = new Map();
-const watch = { light: 0, moveBar: 0, wakes: [], buzzes: 0, everySecond: null };
+const watch = { light: 0, moveBar: 0, pulse: 60, wakes: [], buzzes: 0, everySecond: null };
 const local = () => new Date((clock.utc + clock.offset * 60) * 1000);
 
 // The parts of the watch those files call.
@@ -19,7 +19,7 @@ const Toybox = {
   },
   ActivityMonitor: { getInfo: () => ({ moveBarLevel: watch.moveBar, steps: 0 }) },
   Background: { exit() {}, requestApplicationWake: (text) => watch.wakes.push(text) },
-  Sensor: { getInfo: () => ({ heartRate: 60, accel: [0, 0, 1000] }), setEnabledSensors() {} },
+  Sensor: { getInfo: () => ({ heartRate: watch.pulse, accel: [0, 0, 1000] }), setEnabledSensors() {} },
   Position: { getInfo: () => ({}), enableLocationEvents() {} },
   Attention: { VibeProfile: class {}, vibrate: () => watch.buzzes++ },
   Math: Object.assign(Object.create(Math), {
@@ -89,7 +89,7 @@ function setClock(time, offset = CALGARY) {
 }
 function begin(time, offset) {
   store.clear();
-  Object.assign(watch, { light: 0, moveBar: 0, wakes: [], buzzes: 0 });
+  Object.assign(watch, { light: 0, moveBar: 0, pulse: 60, wakes: [], buzzes: 0 });
   setClock(time, offset);
 }
 // Runs an open app for some seconds and lists the cards it put up.
@@ -132,6 +132,17 @@ app = Model();
 app.start();
 watch.light = 50;
 check("open app, goal reached at 6: counted, no card", [run(app, 60), app.lightSecs], [[], 1250]);
+
+// Fifteen minutes of a fast pulse while sitting still, ending before 10 PM and after it.
+for (const [from, card] of [["21:40", ["21:54 card 3"]], ["21:50", []]]) {
+  begin(`2026-06-21T${from}:00`);
+  Day.roll();
+  store.set("light", 1200);                                // a full well, so no other card comes up
+  app = Model();
+  app.start();
+  watch.pulse = 110;
+  check(`open app, tense from ${from}: ${card.length ? "the card" : "no card, no buzz"}`, [run(app, 1200), watch.buzzes], [card, card.length]);
+}
 
 // Midnight passes in Toronto, then the plane lands in Calgary where it's still 10 PM the day before.
 begin("2026-06-20T23:00:00", TORONTO);
