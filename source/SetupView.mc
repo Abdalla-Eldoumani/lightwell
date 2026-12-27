@@ -9,9 +9,9 @@ class SetupView extends WatchUi.View {
     var sel as Number = 0;      // highlighted answer
 
     // Wheelchair wording lives only in settings.
-    private const ASK = ["How do you get light?", "Daylight on a workday?", "How should I nudge you?",
+    private const ASK = ["How do you get light?", "Daylight on a workday?", "How should I nudge?",
                          "Coffee a day?", "Water a day?", "Tense and sitting still?"];
-    private const ANSWERS = [["Walk outside", "Sitting by a window", "I don't get much sunlight"],
+    private const ANSWERS = [["Walk outside", "Sitting by a window", "I don't get much"],
                              ["Almost none", "Some", "Plenty"],
                              ["Buzz and tone", "Soft buzz", "Screen only"],
                              ["Less than 2 cups", "Less than 4 cups", "I don't drink coffee"],
@@ -77,7 +77,7 @@ class SetupView extends WatchUi.View {
         }
 
         var answers = ANSWERS[step - 1];
-        put(dc, 84, Graphics.FONT_TINY, ASK[step - 1]);
+        put(dc, 81, Graphics.FONT_TINY, ASK[step - 1]);
         for (var i = 0; i < answers.size(); i++) {
             var y = ROW_Y + i * ROW_H;
             if (i == sel) {
@@ -89,7 +89,7 @@ class SetupView extends WatchUi.View {
                 dc.fillRoundedRectangle(cx - pw / 2, y - 13, pw, 26, 13);
             }
             dc.setColor((i == sel) ? Palette.NAVY : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            put(dc, y, Graphics.FONT_TINY, answers[i]);
+            put(dc, y - 2, Graphics.FONT_TINY, answers[i]);   // up a little, so g and y stay on the highlight
         }
         var n = ASK.size();
         for (var i = 0; i < n; i++) {
