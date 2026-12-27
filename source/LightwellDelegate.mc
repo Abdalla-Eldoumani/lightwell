@@ -33,7 +33,7 @@ class LightwellDelegate extends WatchUi.BehaviorDelegate {
             for (var i = 0; i < 2; i++) {
                 if (at[1] >= _view.BUTTON_Y[i] - 18 && at[1] <= _view.BUTTON_Y[i] + 18) {
                     _view.focus = i;
-                    return onSelect();
+                    return start();
                 }
             }
             return true;
@@ -50,9 +50,18 @@ class LightwellDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // A tap comes here before onTap. Saying no passes a tap on to onTap and START on to onKey.
+    function onSelect() as Boolean {
+        return false;
+    }
+
+    function onKey(keyEvent as WatchUi.KeyEvent) as Boolean {
+        return keyEvent.getKey() == WatchUi.KEY_ENTER && start();
+    }
+
     // START opens the focused button on the settings page and the log on the drinks page,
     // and in a demo it steps the fake light level elsewhere. Hold UP opens the settings from any page.
-    function onSelect() as Boolean {
+    private function start() as Boolean {
         if (_view.page == _view.SETTINGS_PAGE) {
             if (_view.focus == 0) {
                 SettingsDelegate.open(_model);
